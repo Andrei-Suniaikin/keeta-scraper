@@ -181,6 +181,26 @@ def is_additions_group(group_name):
     return any(marker in name for marker in ADDITION_GROUP_MARKERS)
 
 
+# Keeta names its drizzle options like the sauces ("Ranch Sauce"); our drizzle catalog (toppings) uses
+# the short names. Only applied inside a drizzle group, so a sauce ordered as an item keeps its name.
+# An option that is not listed (e.g. "Marinara Sauce", which we have no drizzle for) passes through.
+KEETA_DRIZZLE_TO_TOPPING = {
+    "hot honey sauce": "Hot Honey",
+    "spicy sauce": "Spicy",
+    "ranch sauce": "Ranch",
+    "honey mustard sauce": "Honey Mustard",
+    "bbq sauce": "BBQ",
+}
+
+
+def addition_name(group_name, option_name):
+    """The name an option goes on the ticket under: the internal drizzle name for a known Keeta
+    drizzle, the Keeta name for everything else."""
+    if "drizzle" in (group_name or "").lower():
+        return KEETA_DRIZZLE_TO_TOPPING.get((option_name or "").strip().lower(), option_name)
+    return option_name
+
+
 WITHOUT_RE = re.compile(r'^\s*without\s+(.+?)\s*$', re.IGNORECASE)
 
 
@@ -269,7 +289,8 @@ def parse_options(attributes_list, is_combo, size):
                         name = pizza_modifier.get("spuName")
                         if removal_name(name) or inclusion_name(name, modifier.get("groupName")): continue
                         count = pizza_modifier.get("count")
-                        result["description_parts"].append(modifier_token(name, count))
+                        result["description_parts"].append(
+                            modifier_token(addition_name(modifier.get("groupName"), name), count))
         else:
             if modifier.get("groupName", "")=="Choose Your Pizza":
                 if modifier.get("shopProductGroupSkuList", [])[0] is not None:
@@ -323,7 +344,8 @@ def parse_options(attributes_list, is_combo, size):
                         name = pizza_modifier.get("spuName")
                         if removal_name(name) or inclusion_name(name, modifier.get("groupName")): continue
                         count = pizza_modifier.get("count")
-                        result["description_parts"].append(modifier_token(name, count))
+                        result["description_parts"].append(
+                            modifier_token(addition_name(modifier.get("groupName"), name), count))
 
             if modifier.get("groupName", "").strip() == "Garlic Crust":
                 if modifier.get("shopProductGroupSkuList", [])[0].get("spuName") == "With Garlic Oil On The Crust":

@@ -27,7 +27,9 @@ _playwright_sync.sync_playwright = lambda: None
 sys.modules.setdefault("playwright", _playwright)
 sys.modules.setdefault("playwright.sync_api", _playwright_sync)
 
-from order_parser import MenuMatcher, addition_group, is_additions_group, modifier_token, parse_options, removal_name  # noqa: E402
+from order_parser import (  # noqa: E402
+    MenuMatcher, addition_group, addition_name, is_additions_group, modifier_token, parse_options, removal_name,
+)
 
 
 def modifier_group(group_name, *modifiers):
@@ -286,6 +288,53 @@ class DrizzleGroupTest(unittest.TestCase):
 
         pizza = next(item for item in result["combo_items"] if item["category"] == "Pizzas")
         self.assertEqual(pizza["description"], "+(Spicy)")
+
+
+class DrizzleNameMappingTest(unittest.TestCase):
+    KEETA_DRIZZLES = (
+        ("Hot Honey Sauce", "Hot Honey"),
+        ("Spicy Sauce", "Spicy"),
+        ("Ranch Sauce", "Ranch"),
+        ("Honey Mustard Sauce", "Honey Mustard"),
+        ("BBQ Sauce", "BBQ"),
+    )
+
+    def test_maps_every_keeta_drizzle_to_our_drizzle_name(self):
+        for keeta_name, our_name in self.KEETA_DRIZZLES:
+            with self.subTest(keeta_name):
+                self.assertEqual(addition_name("Drizzles", keeta_name), our_name)
+
+    def test_is_case_and_space_insensitive(self):
+        self.assertEqual(addition_name("Drizzles", "  spicy sauce "), "Spicy")
+
+    def test_passes_an_unlisted_drizzle_through_unchanged(self):
+        self.assertEqual(addition_name("Drizzles", "Marinara Sauce"), "Marinara Sauce")
+
+    def test_does_not_rename_options_outside_a_drizzle_group(self):
+        self.assertEqual(addition_name("Modifiers For Medium Pizza", "Ranch Sauce"), "Ranch Sauce")
+
+    def test_the_ticket_carries_our_drizzle_names(self):
+        group = modifier_group(
+            "Drizzles",
+            (1, "Hot Honey Sauce", 1, 290),
+            (2, "Spicy Sauce", 2, 580),
+            (3, "Marinara Sauce", 1, 290),
+        )
+
+        result = parse_options([group], is_combo=False, size="M")
+
+        self.assertEqual(result["description"], "+(Hot Honey, Spicy x2, Marinara Sauce)")
+
+    def test_a_combo_pizza_child_gets_our_drizzle_names(self):
+        groups = [
+            modifier_group("Choose Your Pizza", (85491900, "Pepperoni", 1, 0)),
+            modifier_group("Drizzles", (2, "Ranch Sauce", 1, 290)),
+        ]
+
+        result = parse_options(groups, is_combo=True, size="M")
+
+        pizza = next(item for item in result["combo_items"] if item["category"] == "Pizzas")
+        self.assertEqual(pizza["description"], "+(Ranch)")
 
 
 if __name__ == "__main__":
