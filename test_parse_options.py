@@ -27,7 +27,7 @@ _playwright_sync.sync_playwright = lambda: None
 sys.modules.setdefault("playwright", _playwright)
 sys.modules.setdefault("playwright.sync_api", _playwright_sync)
 
-from order_parser import MenuMatcher, addition_group, modifier_token, parse_options, removal_name  # noqa: E402
+from order_parser import MenuMatcher, addition_group, is_additions_group, modifier_token, parse_options, removal_name  # noqa: E402
 
 
 def modifier_group(group_name, *modifiers):
@@ -242,6 +242,50 @@ class DrizzleModifierTest(unittest.TestCase):
         result = parse_options([group], is_combo=False, size="M")
 
         self.assertEqual(result["description"], "+(Cheddar, Spicy)")
+
+
+class DrizzleGroupTest(unittest.TestCase):
+    def test_recognises_modifier_and_drizzle_groups_only(self):
+        self.assertTrue(is_additions_group("Modifiers For Medium Pizza"))
+        self.assertTrue(is_additions_group("Drizzles"))
+        self.assertTrue(is_additions_group(" Choose Your Drizzle "))
+        self.assertFalse(is_additions_group("Garlic Crust"))
+        self.assertFalse(is_additions_group(None))
+
+    def test_a_drizzles_group_reaches_the_ticket_as_an_addition(self):
+        group = modifier_group("Drizzles", (85491801, "Spicy", 1, 290))
+
+        result = parse_options([group], is_combo=False, size="M")
+
+        self.assertEqual(result["description"], "+(Spicy)")
+
+    def test_drizzles_and_modifiers_are_listed_together_modifiers_first(self):
+        groups = [
+            modifier_group("Modifiers For Medium Pizza", (85491655, "Cheddar", 1, 240)),
+            modifier_group("Drizzles", (85491801, "Spicy", 1, 290)),
+        ]
+
+        result = parse_options(groups, is_combo=False, size="M")
+
+        self.assertEqual(result["description"], "+(Cheddar, Spicy)")
+
+    def test_a_drizzle_is_counted_once_when_the_customer_took_two(self):
+        group = modifier_group("Drizzles", (85491801, "Spicy", 2, 580))
+
+        result = parse_options([group], is_combo=False, size="M")
+
+        self.assertEqual(result["description"], "+(Spicy x2)")
+
+    def test_a_combo_pizza_child_gets_the_drizzle(self):
+        groups = [
+            modifier_group("Choose Your Pizza", (85491900, "Pepperoni", 1, 0)),
+            modifier_group("Drizzles", (85491801, "Spicy", 1, 290)),
+        ]
+
+        result = parse_options(groups, is_combo=True, size="M")
+
+        pizza = next(item for item in result["combo_items"] if item["category"] == "Pizzas")
+        self.assertEqual(pizza["description"], "+(Spicy)")
 
 
 if __name__ == "__main__":

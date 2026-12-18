@@ -171,6 +171,16 @@ def addition_group(parts):
     return f"+({', '.join(parts)})" if parts else ""
 
 
+# Keeta groups whose chosen options are paid/free additions to the pizza. A drizzle group is its own
+# group on Keeta, so matching only "Modifiers" silently dropped every drizzle from the ticket.
+ADDITION_GROUP_MARKERS = ("modifiers", "drizzle")
+
+
+def is_additions_group(group_name):
+    name = (group_name or "").strip().lower()
+    return any(marker in name for marker in ADDITION_GROUP_MARKERS)
+
+
 WITHOUT_RE = re.compile(r'^\s*without\s+(.+?)\s*$', re.IGNORECASE)
 
 
@@ -252,7 +262,7 @@ def parse_options(attributes_list, is_combo, size):
                     }
                     result["order_items"].append(order_item)
 
-            if "Modifiers" in modifier.get("groupName", ""):
+            if is_additions_group(modifier.get("groupName", "")):
                 if modifier.get("shopProductGroupSkuList", [])[0] is not None:
                     pizza_modifiers = modifier.get("shopProductGroupSkuList", [])
                     for pizza_modifier in pizza_modifiers:
@@ -306,7 +316,7 @@ def parse_options(attributes_list, is_combo, size):
                     result["combo_items"].append(new_combo_item)
 
 
-            if "Modifiers" in modifier.get("groupName", "").strip():
+            if is_additions_group(modifier.get("groupName", "")):
                 if modifier.get("shopProductGroupSkuList", [])[0] is not None:
                     pizza_modifiers = modifier.get("shopProductGroupSkuList", [])
                     for pizza_modifier in pizza_modifiers:
