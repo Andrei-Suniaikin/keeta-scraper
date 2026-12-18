@@ -27,7 +27,7 @@ _playwright_sync.sync_playwright = lambda: None
 sys.modules.setdefault("playwright", _playwright)
 sys.modules.setdefault("playwright.sync_api", _playwright_sync)
 
-from order_parser import addition_group, modifier_token, parse_options, removal_name  # noqa: E402
+from order_parser import MenuMatcher, addition_group, modifier_token, parse_options, removal_name  # noqa: E402
 
 
 def modifier_group(group_name, *modifiers):
@@ -211,6 +211,37 @@ class ParseOptionsComboTest(unittest.TestCase):
 
         pizza = next(item for item in result["combo_items"] if item["category"] == "Pizzas")
         self.assertEqual(pizza["description"], "+(Cheddar, Darblu Cheese)")
+
+
+class MenuMatcherSaucesTest(unittest.TestCase):
+    def test_knows_the_spicy_sauce(self):
+        self.assertEqual(MenuMatcher.match_item("Spicy Sauce"), ("Spicy Sauce", "Sauces", None))
+
+    def test_knows_the_marinara_sauce(self):
+        self.assertEqual(MenuMatcher.match_item("Marinara Sauce"), ("Marinara Sauce", "Sauces", None))
+
+    def test_still_files_an_unknown_item_under_other(self):
+        self.assertEqual(MenuMatcher.match_item("Mystery Dip"), ("Mystery Dip", "Other", None))
+
+
+class DrizzleModifierTest(unittest.TestCase):
+    def test_a_spicy_drizzle_reaches_the_ticket_as_an_addition(self):
+        group = modifier_group("Modifiers For Medium Pizza", (85491800, "Spicy", 1, 290))
+
+        result = parse_options([group], is_combo=False, size="M")
+
+        self.assertEqual(result["description"], "+(Spicy)")
+
+    def test_a_spicy_drizzle_sits_next_to_a_paid_extra(self):
+        group = modifier_group(
+            "Modifiers For Medium Pizza",
+            (85491655, "Cheddar", 1, 240),
+            (85491800, "Spicy", 1, 290),
+        )
+
+        result = parse_options([group], is_combo=False, size="M")
+
+        self.assertEqual(result["description"], "+(Cheddar, Spicy)")
 
 
 if __name__ == "__main__":

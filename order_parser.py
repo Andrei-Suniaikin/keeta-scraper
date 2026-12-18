@@ -71,6 +71,8 @@ MENU_CATEGORIES = {
         "Ranch Sauce",
         "BBQ Sauce",
         "Honey Mustard Sauce",
+        "Marinara Sauce",
+        "Spicy Sauce",
     },
     "Combo Deals": {
         "Detroit Combo",
