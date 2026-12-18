@@ -183,10 +183,11 @@ def is_additions_group(group_name):
 
 # Keeta names its drizzle options like the sauces ("Ranch Sauce"); our drizzle catalog (toppings) uses
 # the short names. Only applied inside a drizzle group, so a sauce ordered as an item keeps its name.
-# An option that is not listed (e.g. "Marinara Sauce", which we have no drizzle for) passes through.
+# An option that is not listed passes through under Keeta's own name.
 KEETA_DRIZZLE_TO_TOPPING = {
     "hot honey sauce": "Hot Honey",
     "spicy sauce": "Spicy",
+    "marinara sauce": "Marinara",
     "ranch sauce": "Ranch",
     "honey mustard sauce": "Honey Mustard",
     "bbq sauce": "BBQ",

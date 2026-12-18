@@ -294,6 +294,7 @@ class DrizzleNameMappingTest(unittest.TestCase):
     KEETA_DRIZZLES = (
         ("Hot Honey Sauce", "Hot Honey"),
         ("Spicy Sauce", "Spicy"),
+        ("Marinara Sauce", "Marinara"),
         ("Ranch Sauce", "Ranch"),
         ("Honey Mustard Sauce", "Honey Mustard"),
         ("BBQ Sauce", "BBQ"),
@@ -308,7 +309,7 @@ class DrizzleNameMappingTest(unittest.TestCase):
         self.assertEqual(addition_name("Drizzles", "  spicy sauce "), "Spicy")
 
     def test_passes_an_unlisted_drizzle_through_unchanged(self):
-        self.assertEqual(addition_name("Drizzles", "Marinara Sauce"), "Marinara Sauce")
+        self.assertEqual(addition_name("Drizzles", "Garlic Sauce"), "Garlic Sauce")
 
     def test_does_not_rename_options_outside_a_drizzle_group(self):
         self.assertEqual(addition_name("Modifiers For Medium Pizza", "Ranch Sauce"), "Ranch Sauce")
@@ -318,12 +319,12 @@ class DrizzleNameMappingTest(unittest.TestCase):
             "Drizzles",
             (1, "Hot Honey Sauce", 1, 290),
             (2, "Spicy Sauce", 2, 580),
-            (3, "Marinara Sauce", 1, 290),
+            (3, "Garlic Sauce", 1, 290),
         )
 
         result = parse_options([group], is_combo=False, size="M")
 
-        self.assertEqual(result["description"], "+(Hot Honey, Spicy x2, Marinara Sauce)")
+        self.assertEqual(result["description"], "+(Hot Honey, Spicy x2, Garlic Sauce)")
 
     def test_a_combo_pizza_child_gets_our_drizzle_names(self):
         groups = [
